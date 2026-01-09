@@ -1,0 +1,157 @@
+1. Introduction
+In real-time projects, monitoring is very important to track CPU usage, memory, pod health, and node performance. For this, we use Prometheus and Grafana.
+🔹 2. What is Amazon EKS?
+EKS (Elastic Kubernetes Service) is a managed Kubernetes service provided by AWS.
+AWS manages:
+Kubernetes control plane
+High availability
+Security patches
+
+We manage:
+Worker nodes
+Applications
+Monitoring and logging
+
+🔹 3. Why Prometheus and Grafana?
+Prometheus is open-source monitoring tool, it's collects metrics from:
+Nodes
+Pods
+Services
+Stores data in time-series format
+
+🔸 Grafana is a Visualization tool, It's shows metrics in the form of:
+Dashboards
+Graphs
+Alerts
+Grafana reads data from Prometheus.
+
+4. Architecture Overview (Explain Flow)
+You can explain like this:
+Application → Kubernetes Pods → Prometheus → Grafana → Dashboard
+Kubernetes exposes metrics.
+Prometheus scrapes metrics.
+Grafana displays metrics.
+
+🔹 5. Step-by-Step Configuration
+STEP 1: Tools we needs to install 
+AWS CLI
+kubectl
+eksctl
+Helm
+These tools help us to communicate with AWS and Kubernetes.
+
+STEP 2: Create EKS Cluster
+We create the cluster using eksctl
+eksctl automatically:
+Creates VPC
+Creates node groups
+Configures IAM roles
+check cluster running or not: "kubectl get nodes"
+
+STEP 3: Create Monitoring Namespace
+For best practice, monitoring tools run in a separate namespace
+"kubectl create namespace monitoring"
+
+STEP 4: Install Prometheus using Helm
+Helm is a package manager for Kubernetes
+Prometheus Helm chart installs:
+Prometheus server
+Node exporter
+Kube-state-metrics
+Why Helm?
+Easy installation
+Production-ready configuratio.
+After install "kubectl get pods -n monitoring"
+
+STEP 5: Install Grafana using Helm
+Grafana is also installed using Helm
+It runs as a Kubernetes pod
+Service is created to access UI
+
+✔ Check:
+kubectl get svc -n monitoring
+
+STEP 6: Expose Prometheus and Grafana
+Services are exposed using:
+NodePort (for demo)
+LoadBalancer (for production)
+👉 For seminar/demo:
+NodePort is enough
+
+STEP 7: Login to Grafana
+Default username: admin
+Password is stored in Kubernetes secret
+We decode the secret to get password
+
+STEP 8: Integrate Prometheus with Grafana
+Inside Grafana
+Go to Data Sources
+Add Prometheus
+URL:
+http://prometheus-server.monitoring.svc.cluster.local
+Save & Test
+✔ Connection successful
+
+STEP 9: View Dashboards
+Import Kubernetes dashboards
+
+View:
+Node CPU & Memory
+Pod health
+Namespace usage
+🎯 Now monitoring is live!
+
+ALL COMMANDS
+# Install Prometheus
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+helm install prometheus prometheus-community/prometheus \
+--namespace monitoring \
+--set server.resources.requests.cpu=100m \
+--set server.resources.requests.memory=256Mi \
+--set server.resources.limits.memory=512Mi \
+--set server.persistentVolume.enabled=false
+
+
+# Install Exporters
+helm install node-exporter prometheus-community/prometheus-node-exporter -n monitoring
+helm install kube-state-metrics prometheus-community/kube-state-metrics -n monitoring
+
+
+# Install Grafana
+helm repo add grafana https://grafana.github.io/helm-charts
+helm repo update
+helm install grafana grafana/grafana \
+--namespace monitoring \
+--set persistence.enabled=false \
+--set service.type=LoadBalancer
+
+
+# Get Grafana Password
+kubectl get secret grafana -n monitoring -o jsonpath="{.data.admin-password}" | base64 --decode
+
+
+# Check all pods
+kubectl get pods -n monitoring
+
+
+# (Optional) Port forward Prometheus
+kubectl port-forward svc/prometheus-server -n monitoring 9090:80
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
